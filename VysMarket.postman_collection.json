@@ -1,0 +1,281 @@
+{
+  "info": {
+    "name": "ВышМаркет",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080"
+    },
+    {
+      "key": "user_id",
+      "value": "1"
+    },
+    {
+      "key": "order_id",
+      "value": ""
+    },
+    {
+      "key": "attempt",
+      "value": "0"
+    }
+  ],
+  "item": [
+    {
+      "name": "Создать счёт",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "user_id",
+            "value": "{{user_id}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/accounts",
+        "body": {
+          "mode": "raw",
+          "raw": "{}"
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.collectionVariables.set(\"user_id\", String(Date.now()));"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+              "pm.test(\"Баланс 0\", () => pm.expect(pm.response.json().balance).to.eql(0));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Пополнить на 1000",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "user_id",
+            "value": "{{user_id}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/accounts/top-up",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"amount\": 1000}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Баланс 1000\", () => pm.expect(pm.response.json().balance).to.eql(1000));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Заказ на 300",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "user_id",
+            "value": "{{user_id}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/orders",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"amount\": 300, \"description\": \"Блокнот\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 202\", () => pm.response.to.have.status(202));",
+              "pm.collectionVariables.set(\"order_id\", pm.response.json().id);",
+              "pm.collectionVariables.set(\"attempt\", \"0\");"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Проверить FINISHED",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "user_id",
+            "value": "{{user_id}}"
+          }
+        ],
+        "url": "{{baseUrl}}/orders/{{order_id}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const attempt = Number(pm.collectionVariables.get(\"attempt\"));",
+              "if (pm.response.json().status === \"NEW\" && attempt < 30) {",
+              "    pm.collectionVariables.set(\"attempt\", String(attempt + 1));",
+              "    setTimeout(() => pm.execution.setNextRequest(pm.info.requestId), 300);",
+              "} else {",
+              "    pm.test(\"Статус FINISHED\", () => pm.expect(pm.response.json().status).to.eql(\"FINISHED\"));",
+              "}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Заказ на 900",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "user_id",
+            "value": "{{user_id}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/orders",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"amount\": 900, \"description\": \"Блокнот\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 202\", () => pm.response.to.have.status(202));",
+              "pm.collectionVariables.set(\"order_id\", pm.response.json().id);",
+              "pm.collectionVariables.set(\"attempt\", \"0\");"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Проверить CANCELLED",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "user_id",
+            "value": "{{user_id}}"
+          }
+        ],
+        "url": "{{baseUrl}}/orders/{{order_id}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const attempt = Number(pm.collectionVariables.get(\"attempt\"));",
+              "if (pm.response.json().status === \"NEW\" && attempt < 30) {",
+              "    pm.collectionVariables.set(\"attempt\", String(attempt + 1));",
+              "    setTimeout(() => pm.execution.setNextRequest(pm.info.requestId), 300);",
+              "} else {",
+              "    pm.test(\"Статус CANCELLED\", () => pm.expect(pm.response.json().status).to.eql(\"CANCELLED\"));",
+              "}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Список заказов",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "user_id",
+            "value": "{{user_id}}"
+          }
+        ],
+        "url": "{{baseUrl}}/orders"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Два заказа\", () => pm.expect(pm.response.json()).to.have.lengthOf(2));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Проверить остаток",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "user_id",
+            "value": "{{user_id}}"
+          }
+        ],
+        "url": "{{baseUrl}}/accounts/balance"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Баланс 700\", () => pm.expect(pm.response.json().balance).to.eql(700));"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

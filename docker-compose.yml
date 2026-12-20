@@ -1,0 +1,42 @@
+services:
+  broker:
+    build:
+      context: .
+      dockerfile: Broker.Dockerfile
+    volumes:
+      - broker-data:/opt/broker/data
+    restart: unless-stopped
+
+  orders:
+    build: .
+    environment:
+      SERVICE: orders
+      BROKER_URL: tcp://broker:61616
+    volumes:
+      - orders-data:/app/data
+    depends_on: [broker]
+    restart: unless-stopped
+
+  payments:
+    build: .
+    environment:
+      SERVICE: payments
+      BROKER_URL: tcp://broker:61616
+    volumes:
+      - payments-data:/app/data
+    depends_on: [broker]
+    restart: unless-stopped
+
+  gateway:
+    image: nginx:1.27-alpine
+    volumes:
+      - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    ports:
+      - "127.0.0.1:8080:8080"
+    depends_on: [orders, payments]
+    restart: unless-stopped
+
+volumes:
+  broker-data:
+  orders-data:
+  payments-data:
